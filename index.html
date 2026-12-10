@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Story Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10121b;color:#fff;font-family:Arial,sans-serif;padding:22px}
+main{max-width:650px;margin:auto}
+h1{font-size:30px;margin-bottom:5px}
+.sub{color:#a8adc0;margin-bottom:25px}
+.panel{background:#1d2130;border:1px solid #34394b;border-radius:18px;padding:20px;margin:16px 0}
+label{display:block;margin:15px 0 8px;font-weight:bold}
+textarea,select{width:100%;padding:14px;border-radius:10px;border:1px solid #454b60;background:#111522;color:white;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+button{width:100%;padding:16px;border:0;border-radius:12px;background:#8b6cff;color:white;font-size:17px;font-weight:bold;margin-top:16px}
+button:disabled{opacity:.5}
+.note{font-size:13px;color:#a8adc0;line-height:1.5}
+#status{margin-top:15px;color:#c5b8ff}
+#result{width:100%;border-radius:12px;margin-top:15px;display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🎬 AI Story Studio</h1>
+<div class="sub">Tava stāstu un video veidošanas studija</div>
+
+<div class="panel">
+<h3>✨ Izveido savu pirmo attēlu</h3>
+
+<label>Attēla apraksts</label>
+<textarea id="prompt">A small sad puppy sitting alone in the rain outside a shop, emotional pencil drawing, black and white sketch</textarea>
+
+<label>Attēla stils</label>
+<select id="style">
+<option value="emotional pencil drawing, black and white sketch">Zīmulis, melnbalts</option>
+<option value="soft watercolor storybook illustration">Akvarelis</option>
+<option value="cinematic 3D animated illustration">3D animācija</option>
+</select>
+
+<button id="generate" onclick="generateImage()">ĢENERĒT ATTĒLU</button>
+<div id="status">Gatavs darbam. Vispirms pārbaudīsim attēlu ģenerēšanu.</div>
+<img id="result">
+</div>
+
+<div class="panel">
+<h3>🎥 Nākamie moduļi</h3>
+<p>📖 Automātiski stāsti</p>
+<p>🖼️ 8–10 attēli vienam stāstam</p>
+<p>🎙️ Balss un subtitri</p>
+<p>🎬 Gatavs YouTube Shorts video</p>
+<div class="note">Šie moduļi tiks pievienoti nākamajos izstrādes soļos.</div>
+</div>
+</main>
+
+<script>
+async function generateImage(){
+ const button=document.getElementById('generate');
+ const status=document.getElementById('status');
+ const result=document.getElementById('result');
+ const prompt=document.getElementById('prompt').value.trim();
+ const style=document.getElementById('style').value;
+ if(!prompt){status.textContent='Ieraksti attēla aprakstu!';return;}
+ button.disabled=true;
+ status.textContent='Ģenerējam attēlu... Tas var aizņemt brīdi.';
+ result.style.display='none';
+ try{
+  const response=await fetch('https://story-image-generator.eduardskuznecovs.workers.dev/',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({prompt:prompt+', '+style})
+  });
+  if(!response.ok){
+   const error=await response.text();
+   throw new Error(error);
+  }
+  const blob=await response.blob();
+  result.src=URL.createObjectURL(blob);
+  result.style.display='block';
+  status.textContent='Attēls gatavs!';
+ }catch(error){
+  status.textContent='Kļūda: '+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+</script>
+</body>
+</html>
