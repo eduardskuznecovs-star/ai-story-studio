@@ -8,22 +8,21 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10121b;color:#fff;font-family:Arial,sans-serif;padding:18px}
-main{max-width:650px;margin:auto}
-h1{font-size:29px;margin-bottom:5px}
-.sub{color:#a8adc0;margin-bottom:25px}
-.panel{background:#1d2130;border:1px solid #34394b;border-radius:18px;padding:20px;margin:16px 0}
+main{max-width:700px;margin:auto}
+h1{font-size:29px}
+.sub,.note{color:#a8adc0}
+.panel{background:#1d2130;border:1px solid #34394b;border-radius:18px;padding:18px;margin:17px 0}
 label{display:block;margin:15px 0 8px;font-weight:bold}
 textarea,select{width:100%;padding:14px;border-radius:10px;border:1px solid #454b60;background:#111522;color:white;font-size:16px}
-textarea{min-height:110px;resize:vertical}
-button{width:100%;padding:16px;border:0;border-radius:12px;background:#8b6cff;color:white;font-size:16px;font-weight:bold;margin-top:16px}
+textarea{min-height:105px}
+button{width:100%;padding:16px;border:0;border-radius:12px;background:#8b6cff;color:white;font-size:16px;font-weight:bold;margin-top:14px}
 button:disabled{opacity:.5}
-.note{font-size:13px;color:#a8adc0;line-height:1.5}
 .status{margin-top:14px;color:#c5b8ff;line-height:1.5}
-#result{width:100%;border-radius:12px;margin-top:15px;display:none}
-.scene{background:#111522;border:1px solid #34394b;border-radius:12px;padding:15px;margin-top:13px}
-.scene h4{margin:0 0 10px;color:#c5b8ff}
+.scene{background:#111522;border:1px solid #34394b;border-radius:14px;padding:15px;margin-top:14px}
 .scene p{line-height:1.5}
-.prompt{color:#a8adc0;font-size:14px}
+.scene img,.result{width:100%;border-radius:12px;margin-top:12px}
+.image-status{color:#c5b8ff;font-size:14px}
+.note{font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -36,24 +35,24 @@ button:disabled{opacity:.5}
 <h3>📖 Izveido savu stāstu</h3>
 
 <label>Par ko būs stāsts?</label>
-<textarea id="topic">A little puppy who gets lost in a big city and finds a true friend</textarea>
+<textarea id="topic">A little puppy saves a lost kitten during a storm</textarea>
 
-<button id="storyButton" onclick="generateStory()">
-✨ IZVEIDOT STĀSTU
-</button>
-
-<div id="storyStatus" class="status">
-Ieraksti ideju un ļauj robotam izveidot stāstu!
-</div>
+<button id="storyButton" onclick="generateStory()">✨ IZVEIDOT STĀSTU</button>
+<div id="storyStatus" class="status"></div>
 
 <div id="storyResult"></div>
+
+<button id="imagesButton" onclick="generateAllImages()" disabled>
+🖼️ ĢENERĒT VISUS 8 ATTĒLUS
+</button>
+<div id="imagesStatus" class="status"></div>
 </div>
 
 <div class="panel">
-<h3>🖼️ Izveido attēlu</h3>
+<h3>🎨 Atsevišķa attēla ģenerēšana</h3>
 
 <label>Attēla apraksts</label>
-<textarea id="prompt">A small sad puppy sitting alone in the rain outside a shop, emotional pencil drawing, black and white sketch</textarea>
+<textarea id="prompt">A small fluffy puppy sitting in the rain, emotional storybook illustration</textarea>
 
 <label>Attēla stils</label>
 <select id="style">
@@ -62,142 +61,228 @@ Ieraksti ideju un ļauj robotam izveidot stāstu!
 <option value="cinematic 3D animated illustration">3D animācija</option>
 </select>
 
-<button id="generate" onclick="generateImage()">ĢENERĒT ATTĒLU</button>
-
-<div id="imageStatus" class="status">Gatavs darbam.</div>
-<img id="result">
+<button id="generateButton" onclick="generateSingleImage()">ĢENERĒT ATTĒLU</button>
+<div id="imageStatus" class="status"></div>
+<img id="singleResult" class="result" style="display:none">
 </div>
 
-<div class="panel">
-<h3>🎥 Nākamie moduļi</h3>
-<p>✅ Automātiski stāsti</p>
-<p>✅ 8 ainas ar attēlu aprakstiem</p>
-<p>🔜 8 automātiski ģenerēti attēli</p>
-<p>🔜 Balss un subtitri</p>
-<p>🔜 Gatavs YouTube Shorts video</p>
+<div class="note">
+Attēlu ģenerēšana notiek pa vienam. Gatavie attēli redzami šajā lapā.
 </div>
 
 </main>
 
 <script>
-const WORKER =
-"https://story-image-generator.eduardskuznecovs.workers.dev/";
+const API = "https://story-image-generator.eduardskuznecovs.workers.dev/";
+
+let currentStory = null;
+let imageUrls = [];
 
 async function generateStory(){
- const button=document.getElementById("storyButton");
- const status=document.getElementById("storyStatus");
- const output=document.getElementById("storyResult");
- const topic=document.getElementById("topic").value.trim();
+  const button = document.getElementById("storyButton");
+  const status = document.getElementById("storyStatus");
+  const result = document.getElementById("storyResult");
+  const imagesButton = document.getElementById("imagesButton");
 
- if(!topic){
-   status.textContent="Vispirms ieraksti stāsta tēmu!";
-   return;
- }
+  const topic = document.getElementById("topic").value.trim();
 
- button.disabled=true;
- output.innerHTML="";
- status.textContent="🤖 Robots izdomā stāstu... Tas var aizņemt brīdi.";
+  if(!topic){
+    status.textContent = "Ieraksti stāsta tēmu!";
+    return;
+  }
 
- try{
-   const response=await fetch(WORKER,{
-     method:"POST",
-     headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({
-       action:"story",
-       topic:topic
-     })
-   });
+  button.disabled = true;
+  imagesButton.disabled = true;
+  status.textContent = "Veidojam stāstu...";
+  result.innerHTML = "";
+  document.getElementById("imagesStatus").textContent = "";
 
-   const data=await response.json();
+  currentStory = null;
+  clearImages();
 
-   if(!response.ok){
-     throw new Error(data.error || "Neizdevās izveidot stāstu.");
-   }
+  try{
+    const response = await fetch(API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        action:"story",
+        topic:topic
+      })
+    });
 
-   if(!data.title || !Array.isArray(data.scenes)){
-     throw new Error("Saņemta nepareiza atbilde no robota.");
-   }
+    const data = await response.json();
 
-   const title=document.createElement("h2");
-   title.textContent=data.title;
-   output.appendChild(title);
+    if(!response.ok){
+      throw new Error(data.error || "Stāsta izveide neizdevās.");
+    }
 
-   data.scenes.forEach((scene,index)=>{
-     const card=document.createElement("div");
-     card.className="scene";
+    if(!data.title || !Array.isArray(data.scenes) || data.scenes.length !== 8){
+      throw new Error("Stāsta dati nav pareizā formātā.");
+    }
 
-     const heading=document.createElement("h4");
-     heading.textContent="🎬 Scene "+(scene.scene || index+1);
+    currentStory = data;
 
-     const narration=document.createElement("p");
-     narration.textContent=scene.text || "";
+    const title = document.createElement("h2");
+    title.textContent = data.title;
+    result.appendChild(title);
 
-     const prompt=document.createElement("p");
-     prompt.className="prompt";
-     prompt.textContent="🖼️ Image prompt: "+(scene.image_prompt || "");
+    if(data.character_guide){
+      const guide = document.createElement("div");
+      guide.className = "scene";
+      const heading = document.createElement("strong");
+      heading.textContent = "👥 Varoņu izskats";
+      const text = document.createElement("p");
+      text.textContent = data.character_guide;
+      guide.append(heading,text);
+      result.appendChild(guide);
+    }
 
-     card.appendChild(heading);
-     card.appendChild(narration);
-     card.appendChild(prompt);
-     output.appendChild(card);
-   });
+    data.scenes.forEach((scene,index)=>{
+      const card = document.createElement("div");
+      card.className = "scene";
 
-   status.textContent="🎉 Stāsts gatavs! Ainas: "+data.scenes.length;
- }catch(error){
-   status.textContent="Kļūda: "+error.message;
- }finally{
-   button.disabled=false;
- }
+      const heading = document.createElement("strong");
+      heading.textContent = "🎬 Aina " + (index+1);
+
+      const narration = document.createElement("p");
+      narration.textContent = scene.text;
+
+      const prompt = document.createElement("p");
+      prompt.className = "note";
+      prompt.textContent = "🖼️ Attēla apraksts: " + scene.image_prompt;
+
+      const imageStatus = document.createElement("div");
+      imageStatus.className = "image-status";
+      imageStatus.id = "imageStatus" + index;
+      imageStatus.textContent = "Attēls vēl nav izveidots.";
+
+      const image = document.createElement("img");
+      image.id = "sceneImage" + index;
+      image.style.display = "none";
+
+      card.append(heading,narration,prompt,imageStatus,image);
+      result.appendChild(card);
+    });
+
+    status.textContent = "🎉 Stāsts gatavs! Ainas: 8";
+    imagesButton.disabled = false;
+
+  }catch(error){
+    status.textContent = "Kļūda: " + error.message;
+  }finally{
+    button.disabled = false;
+  }
 }
 
-async function generateImage(){
- const button=document.getElementById("generate");
- const status=document.getElementById("imageStatus");
- const result=document.getElementById("result");
- const prompt=document.getElementById("prompt").value.trim();
- const style=document.getElementById("style").value;
+function clearImages(){
+  imageUrls.forEach(url=>URL.revokeObjectURL(url));
+  imageUrls = [];
 
- if(!prompt){
-   status.textContent="Ieraksti attēla aprakstu!";
-   return;
- }
+  for(let i=0;i<8;i++){
+    const image = document.getElementById("sceneImage"+i);
+    const status = document.getElementById("imageStatus"+i);
+    if(image) image.style.display = "none";
+    if(status) status.textContent = "Attēls vēl nav izveidots.";
+  }
+}
 
- button.disabled=true;
- status.textContent="Ģenerējam attēlu...";
- result.style.display="none";
+async function generateAllImages(){
+  if(!currentStory) return;
 
- try{
-   const response=await fetch(WORKER,{
-     method:"POST",
-     headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({prompt:prompt+", "+style})
-   });
+  const button = document.getElementById("imagesButton");
+  const status = document.getElementById("imagesStatus");
 
-   if(!response.ok){
-     const error=await response.text();
-     throw new Error(error);
-   }
+  button.disabled = true;
+  clearImages();
 
-   const blob=await response.blob();
+  try{
+    for(let i=0;i<currentStory.scenes.length;i++){
+      const scene = currentStory.scenes[i];
+      const sceneStatus = document.getElementById("imageStatus"+i);
 
-   if(!blob.type.startsWith("image/")){
-     throw new Error("Serveris neatgrieza attēlu.");
-   }
+      status.textContent = "Ģenerējam attēlu " + (i+1) + " no 8...";
+      sceneStatus.textContent = "⏳ Attēls tiek ģenerēts...";
 
-   if(result.dataset.oldUrl){
-     URL.revokeObjectURL(result.dataset.oldUrl);
-   }
+      const characterGuide = currentStory.character_guide || "";
 
-   const imageUrl=URL.createObjectURL(blob);
-   result.src=imageUrl;
-   result.dataset.oldUrl=imageUrl;
-   result.style.display="block";
-   status.textContent="Attēls gatavs!";
- }catch(error){
-   status.textContent="Kļūda: "+error.message;
- }finally{
-   button.disabled=false;
- }
+      const fullPrompt =
+        "Create one illustration for a consistent visual story. " +
+        "CHARACTER APPEARANCE — keep exactly consistent: " +
+        characterGuide + ". " +
+        "SCENE: " + scene.image_prompt + ". " +
+        "Keep the same character designs, fur colors, facial features and proportions. " +
+        "No text, no captions, no watermarks. " +
+        "High quality detailed storybook illustration.";
+
+      const response = await fetch(API,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({prompt:fullPrompt})
+      });
+
+      if(!response.ok){
+        const errorText = await response.text();
+        throw new Error("Aina " + (i+1) + ": " + errorText);
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      imageUrls.push(url);
+
+      const image = document.getElementById("sceneImage"+i);
+      image.src = url;
+      image.style.display = "block";
+      sceneStatus.textContent = "✅ Attēls gatavs!";
+    }
+
+    status.textContent = "🎉 Visi 8 attēli ir gatavi!";
+
+  }catch(error){
+    status.textContent = "Kļūda: " + error.message +
+      " Pārējās ainas vari ģenerēt vēlāk.";
+  }finally{
+    button.disabled = false;
+  }
+}
+
+async function generateSingleImage(){
+  const button = document.getElementById("generateButton");
+  const status = document.getElementById("imageStatus");
+  const result = document.getElementById("singleResult");
+
+  const prompt = document.getElementById("prompt").value.trim();
+  const style = document.getElementById("style").value;
+
+  if(!prompt){
+    status.textContent = "Ieraksti attēla aprakstu!";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Ģenerējam attēlu...";
+  result.style.display = "none";
+
+  try{
+    const response = await fetch(API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({prompt:prompt+", "+style})
+    });
+
+    if(!response.ok){
+      throw new Error(await response.text());
+    }
+
+    const blob = await response.blob();
+    result.src = URL.createObjectURL(blob);
+    result.style.display = "block";
+    status.textContent = "Attēls gatavs!";
+
+  }catch(error){
+    status.textContent = "Kļūda: " + error.message;
+  }finally{
+    button.disabled = false;
+  }
 }
 </script>
 </body>
