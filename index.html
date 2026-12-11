@@ -255,17 +255,22 @@ async function generateAllImages(){
       const characterGuide = currentStory.character_guide || "";
 
       const fullPrompt =
-        "Create one illustration from an emotional illustrated storybook. " +
-        "IMPORTANT: The entire story must use exactly the same traditional drawing medium and visual style. " +
-        stylePrompt + " " +
-        "CHARACTER APPEARANCE — follow these descriptions exactly in every scene: " +
-        characterGuide + ". " +
-        "Do not redesign, replace or change any character. Keep identical fur colors, " +
-        "clothing, accessories, eye colors, facial features, body proportions and age. " +
-        "SCENE: " + scene.image_prompt + ". " +
-        "Beautiful emotional composition, expressive faces, carefully drawn details. " +
-        "No text, no captions, no letters, no watermarks.";
-
+  "Create a complete hand-drawn pencil storybook illustration, not a portrait. " +
+  "Show the entire scene with a rich, detailed environment filling the whole image. " +
+  "The background is just as important as the characters. " +
+  "Include detailed foreground, middle ground and distant background. " +
+  "Show trees, buildings, furniture, landscape, weather and surrounding objects whenever appropriate to the scene. " +
+  "Characters must interact with their environment and perform the exact action described. " +
+  "Use full-body characters and wide cinematic compositions whenever possible. " +
+  "Never use a plain white background, empty background, isolated character, floating head or repeated portrait composition. " +
+  "Vary camera angle, distance, character position and composition in every scene. " +
+  stylePrompt + " " +
+  "CHARACTER APPEARANCE — keep exactly identical in every scene: " +
+  characterGuide + ". " +
+  "SCENE DESCRIPTION: " + scene.image_prompt + ". " +
+  "Preserve the exact action and location described in the scene. " +
+  "Emotional storytelling, visible pencil strokes, textured paper. " +
+  "No text, captions, letters or watermarks.";
       const response = await fetch(API,{
         method:"POST",
         headers:{"Content-Type":"application/json"},
