@@ -130,8 +130,8 @@ async function generateStory(){
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         action:"story",
-        topic: topic +
-          Write a deeply touching children's story in exactly 8 scenes.
+        topic: topic + `
+Write a deeply touching children's story in exactly 8 scenes.
 
 IMPORTANT VISUAL RULES:
 Every scene must show a clearly different moment and action.
@@ -149,6 +149,7 @@ Use varied shots: wide shots, close-ups, side views, overhead views and dynamic 
 
 Keep character appearances identical throughout all scenes.
 Create a strong emotional beginning, development, climax and touching ending.
+`
       })
     });
 
