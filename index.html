@@ -253,24 +253,18 @@ async function generateAllImages(){
       sceneStatus.textContent = "⏳ Attēls tiek ģenerēts...";
 
       const characterGuide = currentStory.character_guide || "";
+            const fullPrompt = (
+        "Detailed traditional pencil storybook illustration, not a portrait. " +
+        "Full scene with rich environment, foreground, middle ground and background. " +
+        "Characters shown full-body, interacting with surroundings. " +
+        "Different camera angle and composition in every scene. " +
+        "Never use empty or plain white backgrounds. " +
+        stylePrompt + " " +
+        "CHARACTERS: " + characterGuide + ". " +
+        "SCENE: " + scene.image_prompt + ". " +
+        "Show exact action and location. Visible pencil strokes, textured paper. No text or watermark."
+      ).slice(0, 2048);
 
-      const fullPrompt =
-  "Create a complete hand-drawn pencil storybook illustration, not a portrait. " +
-  "Show the entire scene with a rich, detailed environment filling the whole image. " +
-  "The background is just as important as the characters. " +
-  "Include detailed foreground, middle ground and distant background. " +
-  "Show trees, buildings, furniture, landscape, weather and surrounding objects whenever appropriate to the scene. " +
-  "Characters must interact with their environment and perform the exact action described. " +
-  "Use full-body characters and wide cinematic compositions whenever possible. " +
-  "Never use a plain white background, empty background, isolated character, floating head or repeated portrait composition. " +
-  "Vary camera angle, distance, character position and composition in every scene. " +
-  stylePrompt + " " +
-  "CHARACTER APPEARANCE — keep exactly identical in every scene: " +
-  characterGuide + ". " +
-  "SCENE DESCRIPTION: " + scene.image_prompt + ". " +
-  "Preserve the exact action and location described in the scene. " +
-  "Emotional storytelling, visible pencil strokes, textured paper. " +
-  "No text, captions, letters or watermarks.";
       const response = await fetch(API,{
         method:"POST",
         headers:{"Content-Type":"application/json"},
@@ -278,8 +272,7 @@ async function generateAllImages(){
       });
 
       if(!response.ok){
-        const errorText = await response.text();
-        throw new Error("Aina " + (i+1) + ": " + errorText);
+        throw new Error("Aina " + (i+1) + ": " + await response.text());
       }
 
       const blob = await response.blob();
@@ -295,8 +288,7 @@ async function generateAllImages(){
     status.textContent = "🎉 Visi 8 attēli ir gatavi!";
 
   }catch(error){
-    status.textContent = "Kļūda: " + error.message +
-      " Pārējās ainas vari ģenerēt vēlāk.";
+    status.textContent = "Kļūda: " + error.message;
   }finally{
     button.disabled = false;
   }
@@ -320,13 +312,15 @@ async function generateSingleImage(){
   result.style.display = "none";
 
   try{
+    const fullPrompt = (
+      prompt + ". " + getStylePrompt(style) +
+      " No text, no captions, no watermarks."
+    ).slice(0, 2048);
+
     const response = await fetch(API,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        prompt: prompt + ". " + getStylePrompt(style) +
-          " No text, no captions, no watermarks."
-      })
+      body:JSON.stringify({prompt:fullPrompt})
     });
 
     if(!response.ok){
