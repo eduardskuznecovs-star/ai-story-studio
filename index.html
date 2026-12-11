@@ -7,35 +7,43 @@
 <title>AI Story Studio</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10121b;color:#fff;font-family:Arial,sans-serif;padding:18px}
+body{margin:0;background:#171614;color:#f5eee4;font-family:Georgia,serif;padding:18px}
 main{max-width:700px;margin:auto}
-h1{font-size:29px}
-.sub,.note{color:#a8adc0}
-.panel{background:#1d2130;border:1px solid #34394b;border-radius:18px;padding:18px;margin:17px 0}
-label{display:block;margin:15px 0 8px;font-weight:bold}
-textarea,select{width:100%;padding:14px;border-radius:10px;border:1px solid #454b60;background:#111522;color:white;font-size:16px}
+h1{font-size:29px;color:#e8cda5}
+h2,h3{color:#e8cda5}
+.sub,.note{color:#b9ad9e}
+.panel{background:#26231f;border:1px solid #554b40;border-radius:18px;padding:18px;margin:17px 0}
+label{display:block;margin:15px 0 8px;font-weight:bold;color:#e8cda5}
+textarea,select{width:100%;padding:14px;border-radius:10px;border:1px solid #6b5c4d;background:#191714;color:white;font-size:16px}
 textarea{min-height:105px}
-button{width:100%;padding:16px;border:0;border-radius:12px;background:#8b6cff;color:white;font-size:16px;font-weight:bold;margin-top:14px}
+button{width:100%;padding:16px;border:0;border-radius:12px;background:#a77b50;color:white;font-size:16px;font-weight:bold;margin-top:14px}
 button:disabled{opacity:.5}
-.status{margin-top:14px;color:#c5b8ff;line-height:1.5}
-.scene{background:#111522;border:1px solid #34394b;border-radius:14px;padding:15px;margin-top:14px}
-.scene p{line-height:1.5}
+.status{margin-top:14px;color:#e8cda5;line-height:1.5}
+.scene{background:#191714;border:1px solid #554b40;border-radius:14px;padding:15px;margin-top:14px}
+.scene p{line-height:1.6}
 .scene img,.result{width:100%;border-radius:12px;margin-top:12px}
-.image-status{color:#c5b8ff;font-size:14px}
+.image-status{color:#e8cda5;font-size:14px}
 .note{font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
 <main>
 
-<h1>🎬 AI Story Studio</h1>
-<div class="sub">Tava stāstu un video veidošanas studija</div>
+<h1>✏️ AI Story Studio</h1>
+<div class="sub">Aizkustinoši stāsti, zīmēti ar zīmuli</div>
 
 <div class="panel">
 <h3>📖 Izveido savu stāstu</h3>
 
 <label>Par ko būs stāsts?</label>
-<textarea id="topic">A little puppy saves a lost kitten during a storm</textarea>
+<textarea id="topic">A little puppy finds a lonely kitten during a storm and helps it find a home.</textarea>
+
+<label>🎨 Mūsu ilustrāciju stils</label>
+<select id="storyStyle">
+<option value="mixed">Jauktais zīmulis — grafīts un krāsu akcenti</option>
+<option value="graphite">Grafīta zīmulis — melnbalts</option>
+<option value="colored">Krāsainie zīmuļi</option>
+</select>
 
 <button id="storyButton" onclick="generateStory()">✨ IZVEIDOT STĀSTU</button>
 <div id="storyStatus" class="status"></div>
@@ -49,16 +57,16 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="panel">
-<h3>🎨 Atsevišķa attēla ģenerēšana</h3>
+<h3>✏️ Atsevišķa attēla ģenerēšana</h3>
 
 <label>Attēla apraksts</label>
-<textarea id="prompt">A small fluffy puppy sitting in the rain, emotional storybook illustration</textarea>
+<textarea id="prompt">A little puppy waiting for a friend in the rain, emotional storybook scene</textarea>
 
 <label>Attēla stils</label>
-<select id="style">
-<option value="emotional pencil drawing, black and white sketch">Zīmulis, melnbalts</option>
-<option value="soft watercolor storybook illustration">Akvarelis</option>
-<option value="cinematic 3D animated illustration">3D animācija</option>
+<select id="singleStyle">
+<option value="mixed">Jauktais zīmulis</option>
+<option value="graphite">Grafīta zīmulis, melnbalts</option>
+<option value="colored">Krāsainie zīmuļi</option>
 </select>
 
 <button id="generateButton" onclick="generateSingleImage()">ĢENERĒT ATTĒLU</button>
@@ -67,7 +75,7 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="note">
-Attēlu ģenerēšana notiek pa vienam. Gatavie attēli redzami šajā lapā.
+Mūsu vizuālais rokraksts: ar roku zīmētas ilustrācijas, redzami zīmuļa triepieni, papīra faktūra un īstas emocijas.
 </div>
 
 </main>
@@ -77,6 +85,18 @@ const API = "https://story-image-generator.eduardskuznecovs.workers.dev/";
 
 let currentStory = null;
 let imageUrls = [];
+
+function getStylePrompt(style){
+  if(style === "graphite"){
+    return "Traditional hand-drawn graphite pencil illustration, strictly black and white, delicate pencil strokes, detailed graphite shading, visible paper grain, expressive hand-drawn lines, beautiful traditional sketchbook art.";
+  }
+
+  if(style === "colored"){
+    return "Traditional colored pencil illustration, soft natural colors, visible colored pencil strokes, layered pencil shading, textured drawing paper, delicate hand-drawn outlines, beautiful emotional storybook art.";
+  }
+
+  return "Traditional mixed pencil illustration, mostly graphite pencil drawing with carefully chosen soft colored pencil accents, visible graphite strokes, subtle natural colors, delicate hand-drawn shading, textured paper, emotional cinematic storybook art.";
+}
 
 async function generateStory(){
   const button = document.getElementById("storyButton");
@@ -93,7 +113,7 @@ async function generateStory(){
 
   button.disabled = true;
   imagesButton.disabled = true;
-  status.textContent = "Veidojam stāstu...";
+  status.textContent = "Veidojam aizkustinošu stāstu...";
   result.innerHTML = "";
   document.getElementById("imagesStatus").textContent = "";
 
@@ -106,7 +126,8 @@ async function generateStory(){
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         action:"story",
-        topic:topic
+        topic: topic +
+          "\n\nWrite a deeply touching, emotionally powerful children's story in exactly 8 scenes. Give it a meaningful emotional arc, natural dialogue where appropriate, a memorable ending and strong visual storytelling. Avoid generic or repetitive plots. Create original characters with clearly defined appearances."
       })
     });
 
@@ -121,6 +142,7 @@ async function generateStory(){
     }
 
     currentStory = data;
+    currentStory.visualStyle = document.getElementById("storyStyle").value;
 
     const title = document.createElement("h2");
     title.textContent = data.title;
@@ -129,10 +151,13 @@ async function generateStory(){
     if(data.character_guide){
       const guide = document.createElement("div");
       guide.className = "scene";
+
       const heading = document.createElement("strong");
       heading.textContent = "👥 Varoņu izskats";
+
       const text = document.createElement("p");
       text.textContent = data.character_guide;
+
       guide.append(heading,text);
       result.appendChild(guide);
     }
@@ -196,6 +221,8 @@ async function generateAllImages(){
   clearImages();
 
   try{
+    const stylePrompt = getStylePrompt(currentStory.visualStyle);
+
     for(let i=0;i<currentStory.scenes.length;i++){
       const scene = currentStory.scenes[i];
       const sceneStatus = document.getElementById("imageStatus"+i);
@@ -206,13 +233,16 @@ async function generateAllImages(){
       const characterGuide = currentStory.character_guide || "";
 
       const fullPrompt =
-        "Create one illustration for a consistent visual story. " +
-        "CHARACTER APPEARANCE — keep exactly consistent: " +
+        "Create one illustration from an emotional illustrated storybook. " +
+        "IMPORTANT: The entire story must use exactly the same traditional drawing medium and visual style. " +
+        stylePrompt + " " +
+        "CHARACTER APPEARANCE — follow these descriptions exactly in every scene: " +
         characterGuide + ". " +
+        "Do not redesign, replace or change any character. Keep identical fur colors, " +
+        "clothing, accessories, eye colors, facial features, body proportions and age. " +
         "SCENE: " + scene.image_prompt + ". " +
-        "Keep the same character designs, fur colors, facial features and proportions. " +
-        "No text, no captions, no watermarks. " +
-        "High quality detailed storybook illustration.";
+        "Beautiful emotional composition, expressive faces, carefully drawn details. " +
+        "No text, no captions, no letters, no watermarks.";
 
       const response = await fetch(API,{
         method:"POST",
@@ -251,7 +281,7 @@ async function generateSingleImage(){
   const result = document.getElementById("singleResult");
 
   const prompt = document.getElementById("prompt").value.trim();
-  const style = document.getElementById("style").value;
+  const style = document.getElementById("singleStyle").value;
 
   if(!prompt){
     status.textContent = "Ieraksti attēla aprakstu!";
@@ -259,14 +289,17 @@ async function generateSingleImage(){
   }
 
   button.disabled = true;
-  status.textContent = "Ģenerējam attēlu...";
+  status.textContent = "Ģenerējam zīmējumu...";
   result.style.display = "none";
 
   try{
     const response = await fetch(API,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({prompt:prompt+", "+style})
+      body:JSON.stringify({
+        prompt: prompt + ". " + getStylePrompt(style) +
+          " No text, no captions, no watermarks."
+      })
     });
 
     if(!response.ok){
@@ -276,7 +309,7 @@ async function generateSingleImage(){
     const blob = await response.blob();
     result.src = URL.createObjectURL(blob);
     result.style.display = "block";
-    status.textContent = "Attēls gatavs!";
+    status.textContent = "Zīmējums gatavs!";
 
   }catch(error){
     status.textContent = "Kļūda: " + error.message;
