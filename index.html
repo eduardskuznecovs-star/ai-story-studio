@@ -86,10 +86,19 @@ const API = "https://story-image-generator.eduardskuznecovs.workers.dev/";
 let currentStory = null;
 let imageUrls = [];
 
+
 function getStylePrompt(style){
   if(style === "graphite"){
-    return "Traditional hand-drawn graphite pencil illustration, strictly black and white, delicate pencil strokes, detailed graphite shading, visible paper grain, expressive hand-drawn lines, beautiful traditional sketchbook art.";
+    return "A genuine traditional hand-drawn graphite pencil drawing on white textured paper. Strictly monochrome black, white and natural grey tones. Clearly visible individual pencil strokes, rough sketch lines, cross-hatching, layered graphite shading, imperfect hand-drawn outlines, subtle smudges and realistic paper grain. Looks like an illustration drawn by a skilled human artist using real graphite pencils. NOT 3D, NOT CGI, NOT digital painting, NOT a cartoon render, NOT a photograph, NO colors.";
   }
+
+  if(style === "colored"){
+    return "A genuine traditional colored pencil drawing on textured white paper. Clearly visible individual colored pencil strokes, layered pencil coloring, delicate imperfect outlines, cross-hatching, natural soft colors and realistic paper grain. Looks handmade by a professional colored-pencil storybook artist. NOT 3D, NOT CGI, NOT digital painting, NOT a cartoon render.";
+  }
+
+  return "A genuine traditional hand-drawn pencil illustration on textured white paper. Mostly graphite pencil in black, white and grey, with a few carefully chosen soft colored-pencil accents. Clearly visible individual pencil strokes, cross-hatching, layered graphite shading, imperfect hand-drawn outlines and realistic paper grain. Emotional handmade storybook art. NOT 3D, NOT CGI, NOT digital painting, NOT a cartoon render.";
+}
+
 
   if(style === "colored"){
     return "Traditional colored pencil illustration, soft natural colors, visible colored pencil strokes, layered pencil shading, textured drawing paper, delicate hand-drawn outlines, beautiful emotional storybook art.";
