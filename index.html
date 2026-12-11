@@ -253,6 +253,9 @@ async function generateAllImages(){
       sceneStatus.textContent = "⏳ Attēls tiek ģenerēts...";
 
       const characterGuide = currentStory.character_guide || "";
+      const shortCharacterGuide = characterGuide.slice(0, 300);
+const shortStylePrompt = stylePrompt.slice(0, 450);
+const shortScenePrompt = (scene.image_prompt || "").slice(0, 900);
             const fullPrompt = (
         "Detailed traditional pencil storybook illustration, not a portrait. " +
         "Full scene with rich environment, foreground, middle ground and background. " +
