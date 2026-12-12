@@ -312,7 +312,23 @@ const fullPrompt =
     button.disabled = false;
   }
 }
+  
+function showGeminiImagesInScenes(){
+  for(let i = 0; i < 8; i++){
+    const image = document.getElementById("sceneImage" + i);
+    const status = document.getElementById("imageStatus" + i);
 
+    if(!image || !status) continue;
+
+    if(geminiImageUrls[i]){
+      image.src = geminiImageUrls[i];
+      image.style.display = "block";
+      image.style.width = "100%";
+      image.style.borderRadius = "12px";
+      status.textContent = "✅ Gemini ilustrācija pievienota!";
+    }
+  }
+}
 async function generateSingleImage(){
   const button = document.getElementById("generateButton");
   const status = document.getElementById("imageStatus");
