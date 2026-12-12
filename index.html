@@ -357,6 +357,37 @@ async function generateSingleImage(){
     button.disabled = false;
   }
 }
+  // Gemini attēlu ielāde un priekšskatījums
+let geminiImageUrls = [];
+
+document.getElementById("geminiImages").addEventListener("change", function(event){
+  const files = Array.from(event.target.files || []).slice(0, 8);
+  const preview = document.getElementById("geminiPreview");
+
+  geminiImageUrls.forEach(url => URL.revokeObjectURL(url));
+  geminiImageUrls = [];
+  preview.innerHTML = "";
+
+  files.forEach((file, index) => {
+    const url = URL.createObjectURL(file);
+    geminiImageUrls.push(url);
+
+    const card = document.createElement("div");
+
+    const img = document.createElement("img");
+    img.src = url;
+    img.style.width = "100%";
+    img.style.borderRadius = "10px";
+
+    const label = document.createElement("p");
+    label.textContent = "Attēls " + (index + 1);
+    label.style.textAlign = "center";
+
+    card.appendChild(img);
+    card.appendChild(label);
+    preview.appendChild(card);
+  });
+});
 </script>
 </body>
 </html>
