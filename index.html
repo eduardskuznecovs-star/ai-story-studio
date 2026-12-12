@@ -78,6 +78,23 @@ button:disabled{opacity:.5}
 Mūsu vizuālais rokraksts: ar roku zīmētas ilustrācijas, redzami zīmuļa triepieni, papīra faktūra un īstas emocijas.
 </div>
 
+  <div class="panel">
+  <h3>🖼️ Ielādē Gemini ilustrācijas</h3>
+  <p>Izvēlies savā ierīcē saglabātos attēlus (līdz 8).</p>
+
+  <input
+    id="geminiImages"
+    type="file"
+    accept="image/*"
+    multiple
+    style="width:100%; color:#f5eee4; margin:12px 0;"
+  >
+
+  <div id="geminiPreview"
+       style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px;">
+  </div>
+  </div>
+
 </main>
 
 <script>
