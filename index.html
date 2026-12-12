@@ -253,20 +253,19 @@ async function generateAllImages(){
       sceneStatus.textContent = "⏳ Attēls tiek ģenerēts...";
 
       const characterGuide = currentStory.character_guide || "";
-      const shortCharacterGuide = characterGuide.slice(0, 300);
-const shortStylePrompt = stylePrompt.slice(0, 450);
-const shortScenePrompt = (scene.image_prompt || "").slice(0, 900);
-            const fullPrompt = (
-        "Detailed traditional pencil storybook illustration, not a portrait. " +
-        "Full scene with rich environment, foreground, middle ground and background. " +
-        "Characters shown full-body, interacting with surroundings. " +
-        "Different camera angle and composition in every scene. " +
-        "Never use empty or plain white backgrounds. " +
-        stylePrompt + " " +
-        "CHARACTERS: " + characterGuide + ". " +
-        "SCENE: " + scene.image_prompt + ". " +
-        "Show exact action and location. Visible pencil strokes, textured paper. No text or watermark."
-      ).slice(0, 2048);
+
+const shortCharacterGuide = characterGuide.slice(0, 250);
+const shortStylePrompt = stylePrompt.slice(0, 350);
+const shortScenePrompt = (scene.image_prompt || "").slice(0, 1000);
+
+const fullPrompt =
+  "ILLUSTRATE THIS EXACT STORY MOMENT. " +
+  "Do not create a generic scene or repeat a previous composition. " +
+  "SCENE AND ACTION: " + shortScenePrompt + ". " +
+  "CHARACTER APPEARANCE: " + shortCharacterGuide + ". " +
+  "ART STYLE: " + shortStylePrompt + ". " +
+  "Show the specific action, location and surroundings described in the scene. " +
+  "No text, no watermark.";
 
       const response = await fetch(API,{
         method:"POST",
