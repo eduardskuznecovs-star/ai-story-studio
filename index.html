@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="lv">
 <head>
@@ -22,8 +21,9 @@ button:disabled{opacity:.5}
 .scene{background:#191714;border:1px solid #554b40;border-radius:14px;padding:15px;margin-top:14px}
 .scene p{line-height:1.6}
 .scene img,.result{width:100%;border-radius:12px;margin-top:12px}
-.image-status{color:#e8cda5;font-size:14px}
+.image-status{color:#e8cda5;font-size:14px;margin-top:10px}
 .note{font-size:13px;line-height:1.5}
+.scene select{margin-top:10px}
 </style>
 </head>
 <body>
@@ -78,22 +78,15 @@ button:disabled{opacity:.5}
 Mūsu vizuālais rokraksts: ar roku zīmētas ilustrācijas, redzami zīmuļa triepieni, papīra faktūra un īstas emocijas.
 </div>
 
-  <div class="panel">
-  <h3>🖼️ Ielādē Gemini ilustrācijas</h3>
-  <p>Izvēlies savā ierīcē saglabātos attēlus (līdz 8).</p>
+<div class="panel">
+<h3>🖼️ Ielādē Gemini ilustrācijas</h3>
+<p>Izvēlies savā ierīcē saglabātos attēlus (līdz 8). Pēc tam katrai ainai varēsi piešķirt pareizo attēlu.</p>
 
-  <input
-    id="geminiImages"
-    type="file"
-    accept="image/*"
-    multiple
-    style="width:100%; color:#f5eee4; margin:12px 0;"
-  >
+<input id="geminiImages" type="file" accept="image/*" multiple
+style="width:100%;color:#f5eee4;margin:12px 0;">
 
-  <div id="geminiPreview"
-       style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px;">
-  </div>
-  </div>
+<div id="geminiPreview" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;"></div>
+</div>
 
 </main>
 
@@ -102,7 +95,7 @@ const API = "https://story-image-generator.eduardskuznecovs.workers.dev/";
 
 let currentStory = null;
 let imageUrls = [];
-
+let geminiImageUrls = [];
 
 function getStylePrompt(style){
   if(style === "graphite"){
@@ -115,9 +108,6 @@ function getStylePrompt(style){
 
   return "A genuine traditional hand-drawn pencil illustration on textured white paper. Mostly graphite pencil in black, white and grey, with a few carefully chosen soft colored-pencil accents. Clearly visible individual pencil strokes, cross-hatching, layered graphite shading, imperfect hand-drawn outlines and realistic paper grain. Emotional handmade storybook art. NOT 3D, NOT CGI, NOT digital painting, NOT a cartoon render.";
 }
-
-
-
 
 async function generateStory(){
   const button = document.getElementById("storyButton");
@@ -209,33 +199,106 @@ Create a strong emotional beginning, development, climax and touching ending.
       heading.textContent = "🎬 Aina " + (index+1);
 
       const narration = document.createElement("p");
-      narration.textContent = scene.text;
+      narration.textContent = "🇱🇻 Stāsts: " + (scene.text_lv || "Tulkojums nav pieejams.");
+
+      const englishNarration = document.createElement("p");
+      englishNarration.className = "note";
+      englishNarration.textContent = "🇬🇧 Angliski: " + scene.text;
+
+      const promptLV = document.createElement("p");
+      promptLV.textContent = "🖼️ Attēla apraksts latviski: " + (scene.image_prompt_lv || "Tulkojums nav pieejams.");
 
       const prompt = document.createElement("p");
       prompt.className = "note";
-      prompt.textContent = "🖼️ Attēla apraksts: " + scene.image_prompt;
+      prompt.textContent = "🇬🇧 Attēla apraksts Gemini: " + scene.image_prompt;
+
+      const copyButton = document.createElement("button");
+      copyButton.textContent = "📋 NOKOPĒT APRAKSTU GEMINI";
+      copyButton.onclick = async () => {
+        try{
+          await navigator.clipboard.writeText(scene.image_prompt);
+          copyButton.textContent = "✅ Nokopēts!";
+        }catch(error){
+          copyButton.textContent = "Neizdevās nokopēt";
+        }
+      };
+
+      const imageLabel = document.createElement("label");
+      imageLabel.textContent = "Izvēlies šai ainai atbilstošo Gemini attēlu:";
+
+      const imageSelect = document.createElement("select");
+      imageSelect.id = "sceneImageSelect" + index;
+      imageSelect.innerHTML = '<option value="">-- Izvēlies attēlu --</option>';
 
       const imageStatus = document.createElement("div");
       imageStatus.className = "image-status";
       imageStatus.id = "imageStatus" + index;
-      imageStatus.textContent = "Attēls vēl nav izveidots.";
+      imageStatus.textContent = "Attēls vēl nav pievienots.";
 
       const image = document.createElement("img");
       image.id = "sceneImage" + index;
       image.style.display = "none";
 
-      card.append(heading,narration,prompt,imageStatus,image);
+      imageSelect.addEventListener("change",()=>{
+        const selected = imageSelect.value;
+
+        if(selected === ""){
+          image.style.display = "none";
+          imageStatus.textContent = "Attēls vēl nav pievienots.";
+          return;
+        }
+
+        image.src = geminiImageUrls[Number(selected)];
+        image.style.display = "block";
+        imageStatus.textContent = "✅ Gemini ilustrācija pievienota!";
+      });
+
+      card.append(
+        heading,
+        narration,
+        englishNarration,
+        promptLV,
+        prompt,
+        copyButton,
+        imageLabel,
+        imageSelect,
+        imageStatus,
+        image
+      );
+
       result.appendChild(card);
     });
 
+    updateSceneImageSelectors();
+
     status.textContent = "🎉 Stāsts gatavs! Ainas: 8";
-    showGeminiImagesInScenes(); 
     imagesButton.disabled = false;
 
   }catch(error){
     status.textContent = "Kļūda: " + error.message;
   }finally{
     button.disabled = false;
+  }
+}
+
+function updateSceneImageSelectors(){
+  for(let i=0;i<8;i++){
+    const select = document.getElementById("sceneImageSelect"+i);
+    if(!select) continue;
+
+    const previousValue = select.value;
+    select.innerHTML = '<option value="">-- Izvēlies attēlu --</option>';
+
+    geminiImageUrls.forEach((url,index)=>{
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = "Attēls " + (index+1);
+      select.appendChild(option);
+    });
+
+    if(previousValue !== "" && Number(previousValue) < geminiImageUrls.length){
+      select.value = previousValue;
+    }
   }
 }
 
@@ -246,8 +309,11 @@ function clearImages(){
   for(let i=0;i<8;i++){
     const image = document.getElementById("sceneImage"+i);
     const status = document.getElementById("imageStatus"+i);
+    const select = document.getElementById("sceneImageSelect"+i);
+
     if(image) image.style.display = "none";
-    if(status) status.textContent = "Attēls vēl nav izveidots.";
+    if(status) status.textContent = "Attēls vēl nav pievienots.";
+    if(select) select.value = "";
   }
 }
 
@@ -272,18 +338,19 @@ async function generateAllImages(){
 
       const characterGuide = currentStory.character_guide || "";
 
-const shortCharacterGuide = characterGuide.slice(0, 250);
-const shortStylePrompt = stylePrompt.slice(0, 350);
-const shortScenePrompt = (scene.image_prompt || "").slice(0, 1000);
+      const shortCharacterGuide = characterGuide.slice(0,250);
+      const shortStylePrompt = stylePrompt.slice(0,350);
+      const shortScenePrompt = (scene.image_prompt || "").slice(0,1000);
 
-const fullPrompt =
-  "ILLUSTRATE THIS EXACT STORY MOMENT. " +
-  "Do not create a generic scene or repeat a previous composition. " +
-  "SCENE AND ACTION: " + shortScenePrompt + ". " +
-  "CHARACTER APPEARANCE: " + shortCharacterGuide + ". " +
-  "ART STYLE: " + shortStylePrompt + ". " +
-  "Show the specific action, location and surroundings described in the scene. " +
-  "No text, no watermark.";
+      const fullPrompt = (
+        "ILLUSTRATE THIS EXACT STORY MOMENT. " +
+        "Do not create a generic scene or repeat a previous composition. " +
+        "SCENE AND ACTION: " + shortScenePrompt + ". " +
+        "CHARACTER APPEARANCE: " + shortCharacterGuide + ". " +
+        "ART STYLE: " + shortStylePrompt + ". " +
+        "Show the specific action, location and surroundings described in the scene. " +
+        "No text, no watermark."
+      ).slice(0,2048);
 
       const response = await fetch(API,{
         method:"POST",
@@ -313,23 +380,7 @@ const fullPrompt =
     button.disabled = false;
   }
 }
-  
-function showGeminiImagesInScenes(){
-  for(let i = 0; i < 8; i++){
-    const image = document.getElementById("sceneImage" + i);
-    const status = document.getElementById("imageStatus" + i);
 
-    if(!image || !status) continue;
-
-    if(geminiImageUrls[i]){
-      image.src = geminiImageUrls[i];
-      image.style.display = "block";
-      image.style.width = "100%";
-      image.style.borderRadius = "12px";
-      status.textContent = "✅ Gemini ilustrācija pievienota!";
-    }
-  }
-}
 async function generateSingleImage(){
   const button = document.getElementById("generateButton");
   const status = document.getElementById("imageStatus");
@@ -351,7 +402,7 @@ async function generateSingleImage(){
     const fullPrompt = (
       prompt + ". " + getStylePrompt(style) +
       " No text, no captions, no watermarks."
-    ).slice(0, 2048);
+    ).slice(0,2048);
 
     const response = await fetch(API,{
       method:"POST",
@@ -374,18 +425,17 @@ async function generateSingleImage(){
     button.disabled = false;
   }
 }
-  // Gemini attēlu ielāde un priekšskatījums
-let geminiImageUrls = [];
 
-document.getElementById("geminiImages").addEventListener("change", function(event){
-  const files = Array.from(event.target.files || []).slice(0, 8);
+// Gemini attēlu ielāde un priekšskatījums
+document.getElementById("geminiImages").addEventListener("change",function(event){
+  const files = Array.from(event.target.files || []).slice(0,8);
   const preview = document.getElementById("geminiPreview");
 
-  geminiImageUrls.forEach(url => URL.revokeObjectURL(url));
+  geminiImageUrls.forEach(url=>URL.revokeObjectURL(url));
   geminiImageUrls = [];
   preview.innerHTML = "";
 
-  files.forEach((file, index) => {
+  files.forEach((file,index)=>{
     const url = URL.createObjectURL(file);
     geminiImageUrls.push(url);
 
@@ -397,13 +447,15 @@ document.getElementById("geminiImages").addEventListener("change", function(even
     img.style.borderRadius = "10px";
 
     const label = document.createElement("p");
-    label.textContent = "Attēls " + (index + 1);
+    label.textContent = "Attēls " + (index+1);
     label.style.textAlign = "center";
 
     card.appendChild(img);
     card.appendChild(label);
     preview.appendChild(card);
   });
+
+  updateSceneImageSelectors();
 });
 </script>
 </body>
